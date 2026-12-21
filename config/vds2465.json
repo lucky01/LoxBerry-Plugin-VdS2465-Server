@@ -1,0 +1,32 @@
+{
+  "server": {
+    "bind": "0.0.0.0",
+    "port": 4100,
+    "polling_interval": 5
+  },
+  "mqtt": {
+    "use_loxberry_broker": true,
+    "host": "localhost",
+    "port": 1883,
+    "user": "",
+    "password": "",
+    "base_topic": "home/vds2465",
+    "retain": true
+  },
+  "options": {
+    "include_area_in_topic": false,
+    "log_level": "INFO",
+    "code_payload": ""
+  },
+  "devices": [],
+  "loxone": {
+    "udp_enabled": false,
+    "miniserver": 1,
+    "host_override": "",
+    "udp_port": 7000,
+    "prefix": "VDS",
+    "resend_interval": 300,
+    "rx_enabled": false,
+    "rx_port": 7001
+  }
+}

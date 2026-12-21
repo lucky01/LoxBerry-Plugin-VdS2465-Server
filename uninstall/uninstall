@@ -1,0 +1,4 @@
+#!/bin/bash
+# Runs as root on uninstall.
+pkill -f vds2465d.py 2>/dev/null
+exit 0

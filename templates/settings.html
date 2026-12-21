@@ -1,0 +1,267 @@
+<style>
+.vds { max-width: 980px; }
+.vds h2 { margin: 1.2em 0 .4em; }
+.vds .card { border: 1px solid #ccc; border-radius: 6px; padding: 10px 14px; margin: 10px 0; background: rgba(128,128,128,.06); }
+.vds label { display: inline-block; min-width: 190px; margin: 4px 0; }
+.vds input[type=text], .vds input[type=number], .vds input[type=password] { padding: 4px 6px; width: 240px; box-sizing: border-box; }
+.vds input.short { width: 90px; }
+.vds .vbtn { padding: 6px 14px; margin: 4px 6px 4px 0; border: 1px solid #6dac20; background: #6dac20; color: #fff; border-radius: 4px; cursor: pointer; }
+.vds .vbtn.sec { background: transparent; color: inherit; border-color: #888; }
+.vds .vbtn.del { background: #c0392b; border-color: #c0392b; }
+.vds .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #999; margin-right: 6px; }
+.vds .on { background: #2ecc71; } .vds .off { background: #c0392b; } .vds .warn { background: #f39c12; }
+.vds table { border-collapse: collapse; width: 100%; }
+.vds th, .vds td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #ddd; font-size: 90%; }
+.vds pre { max-height: 300px; overflow: auto; background: #111; color: #ddd; padding: 8px; font-size: 80%; }
+.vds .msg { padding: 6px 10px; border-radius: 4px; margin: 8px 0; display: none; }
+.vds .msg.ok { background: #d5f5e3; color: #145a32; display: block; }
+.vds .msg.err { background: #f5b7b1; color: #641e16; display: block; }
+.vds .hint { color: #777; font-size: 85%; }
+</style>
+
+<div class="vds">
+  <h2>Status</h2>
+  <div class="card">
+    <div><span id="dDaemon" class="dot"></span><b>Daemon:</b> <span id="tDaemon">…</span>
+      &nbsp;|&nbsp; <span id="dListen" class="dot"></span><b>VdS-Server:</b> <span id="tListen">…</span>
+      &nbsp;|&nbsp; <span id="dMqtt" class="dot"></span><b>MQTT:</b> <span id="tMqtt">…</span>
+      &nbsp;|&nbsp; <span id="dUdp" class="dot"></span><b>Loxone-UDP:</b> <span id="tUdp">…</span></div>
+    <div style="margin-top:6px">
+      <button data-role="none" class="vbtn" onclick="ctl('start')">Start</button>
+      <button data-role="none" class="vbtn sec" onclick="ctl('restart')">Neustart</button>
+      <button data-role="none" class="vbtn sec" onclick="ctl('stop')">Stop</button>
+    </div>
+    <table id="devStatus"></table>
+    <h3>Letzte Meldungen</h3>
+    <table id="recent"></table>
+  </div>
+
+  <h2>Einstellungen</h2>
+  <div id="msg" class="msg"></div>
+  <div class="card">
+    <h3>VdS-Server</h3>
+    <label>Port</label><input data-role="none" type="number" id="srvPort" class="short"><br>
+    <label>Polling-Intervall (s)</label><input data-role="none" type="number" id="srvPoll" class="short">
+    <span class="hint">kleiner = geringere Latenz</span><br>
+    <label>Bind-Adresse</label><input data-role="none" type="text" id="srvBind" class="short">
+  </div>
+  <div class="card">
+    <h3>MQTT</h3>
+    <label>Broker des LoxBerry verwenden</label><input data-role="none" type="checkbox" id="mqLb">
+    <span class="hint">Zugangsdaten werden aus der LoxBerry-Konfiguration (MQTT Gateway) gelesen</span><br>
+    <div id="mqCustom">
+      <label>Host</label><input data-role="none" type="text" id="mqHost"><br>
+      <label>Port</label><input data-role="none" type="number" id="mqPort" class="short"><br>
+      <label>Benutzer</label><input data-role="none" type="text" id="mqUser"><br>
+      <label>Passwort</label><input data-role="none" type="password" id="mqPass"><br>
+    </div>
+    <label>Basis-Topic</label><input data-role="none" type="text" id="mqBase">
+    <span class="hint">im MQTT Gateway muss <code>&lt;Basis-Topic&gt;/#</code> abonniert sein (LoxBerry 4 / Gateway V2: Subscriptions sind Opt-in und müssen manuell angelegt werden)</span><br>
+    <label>Retain-Flag setzen</label><input data-role="none" type="checkbox" id="mqRetain"><br>
+    <label>Bereich/Gerät im Kanal-Topic</label><input data-role="none" type="checkbox" id="optArea">
+    <span class="hint">Topics <code>input/g1_b1_a5/state</code> statt <code>input/5/state</code></span><br>
+    <label>Log-Level</label>
+    <select data-role="none" id="optLog"><option>ERROR</option><option>WARNING</option><option selected>INFO</option><option>DEBUG</option></select>
+  </div>
+
+  <div class="card">
+    <h3>Loxone direkt (UDP, ohne MQTT)</h3>
+    <label>Meldungen per UDP senden</label><input data-role="none" type="checkbox" id="lxOn">
+    <span class="hint">parallel zu MQTT nutzbar</span><br>
+    <label>Miniserver (aus LoxBerry)</label><select data-role="none" id="lxMs"></select>
+    <span class="hint" id="lxMsHint"></span><br>
+    <label>IP manuell (optional)</label><input data-role="none" type="text" id="lxHost" placeholder="überschreibt die Auswahl">
+    <span class="hint">nötig z. B. bei CloudDNS</span><br>
+    <label>UDP-Port am Miniserver</label><input data-role="none" type="number" id="lxPort" class="short">
+    <span class="hint">Port des virtuellen UDP-Eingangs</span><br>
+    <label>Präfix</label><input data-role="none" type="text" id="lxPrefix" class="short"><br>
+    <label>Zustände wiederholen alle (s)</label><input data-role="none" type="number" id="lxResend" class="short">
+    <span class="hint">0 = aus. UDP hat keine Bestätigung; so holt der Miniserver nach Neustart oder Verlust den Stand nach</span><br>
+    <label>Ausgänge von Loxone schalten</label><input data-role="none" type="checkbox" id="lxRx"><br>
+    <label>Empfangsport am LoxBerry</label><input data-role="none" type="number" id="lxRxPort" class="short">
+    <span class="hint">Befehle werden nur von der Miniserver-IP angenommen</span>
+    <pre id="lxExample" style="background:transparent;color:inherit"></pre>
+  </div>
+
+  <h2>Übertragungsgeräte (Alarmanlagen)</h2>
+  <div id="devices"></div>
+  <button data-role="none" class="vbtn sec" onclick="addDevice()">+ Gerät hinzufügen</button>
+  <p class="hint">Im Übertragungsgerät der Anlage: Protokoll VdS 2465-S2, Ziel = IP des LoxBerry, Port wie oben, Ident-Nr./AES-Key wie hier eingetragen.</p>
+
+  <button data-role="none" class="vbtn" onclick="save()">Speichern</button>
+  <span class="hint">Änderungen werden vom laufenden Daemon automatisch übernommen.</span>
+
+  <h2>MQTT-Topics</h2>
+  <div class="card"><pre id="topics" style="background:transparent;color:inherit"></pre></div>
+
+  <h2>Log</h2>
+  <button data-role="none" class="vbtn sec" onclick="loadLog()">Aktualisieren</button>
+  <pre id="log"></pre>
+</div>
+
+<script>
+(function () {
+  var cfg = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var ts = function (t) { return t ? new Date(t * 1000).toLocaleString() : '–'; };
+
+  function api(action, opts) {
+    return fetch('api.cgi?action=' + action, opts || {}).then(function (r) { return r.json(); });
+  }
+  function msg(text, ok) {
+    var m = $('msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.innerHTML = text;
+    if (ok) setTimeout(function () { m.className = 'msg'; }, 4000);
+  }
+
+  function deviceHtml(d, i) {
+    var f = function (key, label, type, cls) {
+      return '<label>' + label + '</label><input data-role="none" type="' + type + '" class="' + (cls || '') +
+        '" data-i="' + i + '" data-k="' + key + '" value="' + esc(d[key]) + '"><br>';
+    };
+    return '<div class="card"><b>Gerät ' + (i + 1) + '</b>' +
+      '<button data-role="none" class="vbtn del" style="float:right" onclick="window.vdsDel(' + i + ')">Entfernen</button><br>' +
+      f('name', 'Name (optional)', 'text') +
+      f('identnr', 'Identnummer', 'text') +
+      '<label>Verschlüsselt (AES)</label><input data-role="none" type="checkbox" data-i="' + i + '" data-k="encrypted"' + (d.encrypted ? ' checked' : '') + '><br>' +
+      f('keynr', 'Schlüsselnummer', 'number', 'short') +
+      f('key', 'AES-Key (32 Hex-Zeichen)', 'text') +
+      f('vds_device', 'Gerätenummer', 'number', 'short') +
+      f('vds_area', 'Bereichsnummer', 'number', 'short') +
+      f('vds_outputs', 'Anzahl schaltbarer Ausgänge', 'number', 'short') +
+      f('test_interval', 'Testmeldung-Intervall (min, 0 = aus)', 'number', 'short') + '</div>';
+  }
+
+  function render() {
+    $('srvPort').value = cfg.server.port; $('srvPoll').value = cfg.server.polling_interval; $('srvBind').value = cfg.server.bind;
+    $('mqLb').checked = !!cfg.mqtt.use_loxberry_broker; $('mqHost').value = cfg.mqtt.host; $('mqPort').value = cfg.mqtt.port;
+    $('mqUser').value = cfg.mqtt.user; $('mqPass').value = cfg.mqtt.password; $('mqBase').value = cfg.mqtt.base_topic;
+    $('mqRetain').checked = !!cfg.mqtt.retain; $('optArea').checked = !!cfg.options.include_area_in_topic; $('optLog').value = cfg.options.log_level;
+    var lx = cfg.loxone;
+    $('lxOn').checked = !!lx.udp_enabled; $('lxHost').value = lx.host_override; $('lxPort').value = lx.udp_port;
+    $('lxPrefix').value = lx.prefix; $('lxResend').value = lx.resend_interval; $('lxRx').checked = !!lx.rx_enabled; $('lxRxPort').value = lx.rx_port;
+    $('lxMs').value = String(lx.miniserver);
+    $('mqCustom').style.display = $('mqLb').checked ? 'none' : '';
+    $('devices').innerHTML = cfg.devices.map(deviceHtml).join('') || '<p class="hint">Noch kein Gerät angelegt.</p>';
+    topics(); lxExample();
+  }
+
+  function collect() {
+    cfg.server.port = parseInt($('srvPort').value, 10); cfg.server.polling_interval = parseInt($('srvPoll').value, 10);
+    cfg.server.bind = $('srvBind').value || '0.0.0.0';
+    cfg.mqtt.use_loxberry_broker = $('mqLb').checked; cfg.mqtt.host = $('mqHost').value; cfg.mqtt.port = parseInt($('mqPort').value, 10) || 1883;
+    cfg.mqtt.user = $('mqUser').value; cfg.mqtt.password = $('mqPass').value; cfg.mqtt.base_topic = $('mqBase').value.replace(/^\/+|\/+$/g, '');
+    cfg.mqtt.retain = $('mqRetain').checked; cfg.options.include_area_in_topic = $('optArea').checked; cfg.options.log_level = $('optLog').value;
+    var lx = cfg.loxone;
+    lx.udp_enabled = $('lxOn').checked; lx.host_override = $('lxHost').value.trim(); lx.udp_port = parseInt($('lxPort').value, 10) || 7000;
+    lx.prefix = ($('lxPrefix').value.trim() || 'VDS'); lx.resend_interval = parseInt($('lxResend').value, 10) || 0;
+    lx.rx_enabled = $('lxRx').checked; lx.rx_port = parseInt($('lxRxPort').value, 10) || 7001;
+    lx.miniserver = parseInt($('lxMs').value, 10) || 1;
+    var nums = {keynr: 1, vds_device: 1, vds_area: 1, vds_outputs: 1, test_interval: 1};
+    document.querySelectorAll('#devices [data-k]').forEach(function (el) {
+      var d = cfg.devices[el.getAttribute('data-i')], k = el.getAttribute('data-k');
+      if (el.type === 'checkbox') d[k] = el.checked;
+      else if (nums[k]) d[k] = parseInt(el.value, 10) || 0;
+      else d[k] = el.value.trim();
+    });
+  }
+
+  function topics() {
+    var base = $('mqBase').value || 'home/vds2465', id = (cfg.devices[0] && cfg.devices[0].identnr) || '123456';
+    var p = base + '/' + id + '/';
+    var ch = $('optArea').checked ? 'g1_b1_a5' : '5';
+    $('topics').textContent =
+      base + '/daemon/online                 1/0  Daemon läuft\n' +
+      p + 'connected                 1/0  Übertragungsgerät verbunden\n' +
+      p + 'input/' + ch + '/state' + ' '.repeat(Math.max(1, 22 - ch.length)) + '1/0  Zustand Eingang/Melder\n' +
+      p + 'output/' + ch + '/state' + ' '.repeat(Math.max(1, 21 - ch.length)) + '1/0  Rückmeldung Ausgang\n' +
+      p + 'output/1/set              1/0  Ausgang schalten (an den Broker senden)\n' +
+      p + 'code/<n>                  1    Ereignis, n = Code der VdS-Tabelle (34 Einbruch, 162 Einbruch zurückgesetzt, 97 scharf …)\n' +
+      p + 'last_message/text|code|adresse|bereich|geraet|zustand|quelle|…\n' +
+      p + 'last_message/json              komplette Meldung als JSON\n' +
+      p + 'last_message/timestamp         Unix-Zeit, wird zuletzt gesendet (Trigger)\n' +
+      p + 'monitoring/overdue       1/0  Testmeldung überfällig\n' +
+      p + 'monitoring/last_test           Unix-Zeit letzte Testmeldung';
+  }
+
+  function lxExample() {
+    var pre = ($('lxPrefix').value.trim() || 'VDS'), id = (cfg && cfg.devices[0] && cfg.devices[0].identnr) || '123456';
+    $('lxExample').textContent =
+      'Loxone Config – virtueller UDP-Eingang (Port ' + ($('lxPort').value || 7000) + '), Befehlserkennung je Wert:\n' +
+      '  ' + pre + ' ' + id + ' connected=\\v        Verbindung 1/0\n' +
+      '  ' + pre + ' ' + id + ' code_34=\\v          Einbruch ausgelöst (immer 1);  code_162=\\v = zurückgesetzt\n' +
+      '  ' + pre + ' ' + id + ' input_5=\\v          Melder/Adresse 5, 1/0\n' +
+      '  ' + pre + ' ' + id + ' last_code=\\v  last_state=\\v  last_adresse=\\v  last_timestamp=\\v\n' +
+      '  ' + pre + ' ' + id + ' monitoring_overdue=\\v   Testmeldung überfällig\n' +
+      'Ausgang schalten – virtueller UDP-Ausgang (Adresse /dev/udp/<LoxBerry-IP>/' + ($('lxRxPort').value || 7001) + '):\n' +
+      '  Befehl bei EIN: ' + pre + ' set ' + id + ' output_1=1      bei AUS: ' + pre + ' set ' + id + ' output_1=0';
+  }
+  function loadMs(current) {
+    api('miniservers').then(function (r) {
+      var sel = $('lxMs'); sel.innerHTML = '';
+      (r.miniservers || []).forEach(function (m) {
+        var o = document.createElement('option'); o.value = m.id;
+        o.textContent = m.id + ': ' + m.name + ' (' + (m.ip || 'keine IP – CloudDNS?') + ')'; sel.appendChild(o);
+      });
+      if (!sel.options.length) { var o = document.createElement('option'); o.value = 1; o.textContent = 'kein Miniserver in LoxBerry konfiguriert'; sel.appendChild(o); }
+      sel.value = String(current || 1);
+      if (sel.value !== String(current || 1)) sel.selectedIndex = 0;
+    });
+  }
+  window.vdsDel = function (i) { collect(); cfg.devices.splice(i, 1); render(); };
+  window.addDevice = function () {
+    collect();
+    cfg.devices.push({name: '', identnr: '', encrypted: true, keynr: 1, key: '', vds_device: 1, vds_area: 1, vds_outputs: 0, test_interval: 0});
+    render();
+  };
+  window.save = function () {
+    collect();
+    api('save_config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cfg)})
+      .then(function (r) {
+        if (r.ok) msg('Gespeichert. Der Daemon übernimmt die Änderungen automatisch.', true);
+        else msg((r.errors || ['Fehler']).map(esc).join('<br>'), false);
+      }).catch(function (e) { msg('Fehler: ' + esc(e), false); });
+  };
+  window.ctl = function (a) {
+    api(a).then(function () { setTimeout(status, 1500); });
+  };
+  window.loadLog = function () {
+    api('log').then(function (r) { var el = $('log'); el.textContent = r.log || '(leer)'; el.scrollTop = el.scrollHeight; });
+  };
+
+  function dot(id, cls) { $(id).className = 'dot ' + cls; }
+  function status() {
+    api('status').then(function (s) {
+      dot('dDaemon', s.running ? 'on' : 'off'); $('tDaemon').textContent = s.running ? 'läuft' : 'gestoppt';
+      dot('dListen', s.listening ? 'on' : 'off');
+      $('tListen').textContent = s.listening ? 'Port ' + s.port : (s.server_error || 'inaktiv');
+      var u = s.udp || {};
+      $('tUdp').textContent = u.tx ? 'sendet an ' + u.target : (u.ms_ip ? 'aus' : 'aus / keine Miniserver-IP');
+      dot('dUdp', u.tx ? 'on' : 'off');
+      dot('dMqtt', s.mqtt_connected ? 'on' : 'off'); $('tMqtt').textContent = s.mqtt_connected ? 'verbunden' : 'nicht verbunden';
+      var h = '<tr><th>Ident</th><th>Name</th><th>Verbunden</th><th>Letzte Testmeldung</th><th>Letzte Meldung</th></tr>';
+      (s.devices || []).forEach(function (d) {
+        var lm = d.last_message ? esc(d.last_message.text) + ' (' + ts(d.last_message.time) + ')' : '–';
+        h += '<tr><td>' + esc(d.identnr) + '</td><td>' + esc(d.name) + '</td><td><span class="dot ' + (d.connected ? 'on' : 'off') + '"></span>' +
+          (d.connected ? 'ja' : 'nein') + '</td><td>' + ts(d.last_test) + (d.overdue ? ' <b>(überfällig)</b>' : '') + '</td><td>' + lm + '</td></tr>';
+      });
+      $('devStatus').innerHTML = h;
+      var r = '<tr><th>Zeit</th><th>Gerät</th><th>Meldung</th><th>Adr.</th><th>Quelle</th></tr>';
+      (s.recent || []).slice(0, 15).forEach(function (e) {
+        r += '<tr><td>' + ts(e.time) + '</td><td>' + esc(e.ident) + '</td><td>' + esc(e.text) + ' (' + e.code + ')</td><td>' + esc(e.adresse) + '</td><td>' + esc(e.quelle) + '</td></tr>';
+      });
+      $('recent').innerHTML = r;
+    }).catch(function () {});
+  }
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'mqLb') $('mqCustom').style.display = e.target.checked ? 'none' : '';
+    if (e.target.id === 'mqBase' || e.target.id === 'optArea') topics();
+    if (/^lx/.test(e.target.id)) lxExample();
+  });
+
+  api('get_config').then(function (c) { cfg = c; cfg.loxone = Object.assign({udp_enabled: false, miniserver: 1, host_override: '', udp_port: 7000, prefix: 'VDS', resend_interval: 300, rx_enabled: false, rx_port: 7001}, cfg.loxone || {}); loadMs(cfg.loxone.miniserver); render(); loadLog(); status(); setInterval(status, 3000); })
+    .catch(function (e) { msg('Konfiguration konnte nicht geladen werden: ' + esc(e), false); });
+})();
+</script>

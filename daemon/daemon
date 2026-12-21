@@ -1,0 +1,5 @@
+#!/bin/bash
+# Executed by LoxBerry at boot: start the VdS 2465 daemon.
+LBHOME="${LBHOMEDIR:-$(getent passwd loxberry | cut -d: -f6)}"
+"$LBHOME/bin/plugins/vds2465/service.sh" start >/dev/null 2>&1
+exit 0
